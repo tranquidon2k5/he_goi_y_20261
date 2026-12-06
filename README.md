@@ -22,7 +22,7 @@ backend/   FastAPI + SQLAlchemy (SQLite cho dev, PostgreSQL cho production)
   app/routers/admin.py     ← quản trị thêm / sửa / xoá phim mới
   app/routers/lab.py       ← phiên bản mô hình, học lại (refresh / fine-tune + cổng đánh giá), rollback
   ml/                      ← thí nghiệm: tiền xử lý, mô hình, tune, đánh giá, fine-tune, phát lại luồng
-  scripts/                 ← nạp MovieLens, làm giàu TMDB, xuất dữ liệu, đăng ký checkpoint
+  scripts/                 ← nạp MovieLens, làm giàu TMDB (+ xuất / nạp lại TMDB), xuất dữ liệu, đăng ký checkpoint
 web/       Next.js 16 (App Router) — gọi API qua rewrite /api/* (cùng origin, cookie httpOnly)
 data/      raw/ MovieLens tải về, processed/ bộ dữ liệu đóng băng (không commit)
 ```
@@ -72,6 +72,15 @@ uv run python -m scripts.enrich_tmdb --limit 2000      # 2000 phim phổ biến 
 ```
 
 Phim chưa có dữ liệu TMDB hiển thị poster thay thế dựng từ tiêu đề. Dữ liệu TMDB phải ghi nguồn theo điều khoản của TMDB.
+
+**Chép dữ liệu TMDB sang máy khác (không cần khoá).** Ảnh không tải về; CSDL chỉ giữ đường dẫn, web tải từ `image.tmdb.org`.
+
+```bash
+# máy đã có dữ liệu: xuất ra data/tmdb/movies_tmdb.csv + meta.json (~28 nghìn phim, 16 MB)
+uv run python -m scripts.export_tmdb
+# máy mới: nạp MovieLens trước, rồi nạp TMDB (mặc định chỉ điền trường trống; --overwrite để ghi đè, --dry-run để đếm)
+uv run python -m scripts.migrate_tmdb
+```
 
 ## Thí nghiệm (PRD mục 6–9)
 

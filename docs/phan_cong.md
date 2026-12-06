@@ -64,7 +64,7 @@ Cột "Hiện trạng" là câu trả lời rút ra từ code hiện tại. Ngư
 
 | # | Câu hỏi | Ai | Hiện trạng | Còn thiếu |
 | --- | --- | --- | --- | --- |
-| 1 | Code crawl ở đâu, crawl thế nào? | Dữ liệu | **Không có crawler.** Dữ liệu tải nguyên gói ML-32M từ GroupLens. Thông tin phim (poster, mô tả, trailer) lấy qua **API TMDB**: [scripts/enrich_tmdb.py](../backend/scripts/enrich_tmdb.py). Script này **chưa chạy** vì chưa có khoá TMDB. | Lấy khoá TMDB, chạy script, ghi số phim lấy được. Chuẩn bị câu trả lời "vì sao dùng API, không crawl" (điều khoản sử dụng, dữ liệu ổn định). |
+| 1 | Code crawl ở đâu, crawl thế nào? | Dữ liệu | **Không có crawler.** Dữ liệu tải nguyên gói ML-32M từ GroupLens. Thông tin phim (poster, mô tả, trailer) lấy qua **API TMDB**: [scripts/enrich_tmdb.py](../backend/scripts/enrich_tmdb.py). **Đã chạy** (kiểm 06/12 trong `backend/cinerec.db`): 27.591 phim có mô tả, 27.586 có poster, 23.453 có trailer; phủ 9.546/9.693 phim trong từ điển mô hình. | Ghi lại cách chạy, số liệu phủ, giới hạn tốc độ API. Chuẩn bị câu trả lời "vì sao dùng API, không crawl" (điều khoản sử dụng, dữ liệu ổn định). |
 | 2 | Có dùng timestamp không? Sao không dùng? | Dữ liệu + Mô hình | Timestamp **có dùng** để (1) xếp thứ tự chuỗi, (2) chia train/val/test theo mốc thời gian toàn cục, (3) chỉ lấy tag trước mốc val, (4) xếp hạng lại theo số tương tác trong 30 ngày gần nhất. **Bên trong mô hình thì không dùng**: mô hình chỉ biết thứ tự (embedding vị trí), không biết khoảng cách thời gian giữa hai phim. | Mô hình: giải thích vì sao (SASRec gốc chỉ dùng thứ tự; lựa chọn có dùng thời gian là TiSASRec), nêu là hướng mở rộng. Nếu còn thời gian thì thử. |
 | 3 | Input / output? Thế nào là "đã thích"? | Mô hình | Xem mục 2. "Đã thích" lúc huấn luyện = **rating ≥ 4,0** ([ml/data.py](../backend/ml/data.py), `positive=4.0`). | Đưa ví dụ ở mục 2 vào slide. |
 | 4 | Vậy rating không dùng à? | Dữ liệu | Rating chỉ dùng để **cắt ngưỡng**: ≥ 4 thành tương tác dương; < 4 **bị bỏ**, không được dùng làm tín hiệu âm. Mẫu âm lấy ngẫu nhiên. | Chuẩn bị lý do (PRD chọn hướng tuần tự, dự đoán phim kế tiếp, không dự đoán số sao). Đếm xem bao nhiêu % rating bị bỏ. Thử ngưỡng 3,5 nếu kịp. |
@@ -129,7 +129,7 @@ Mỗi thay đổi của v2 đều xuất phát từ một con số trong ablatio
 | Nguồn | Lấy thế nào | Cho ra gì |
 | --- | --- | --- |
 | MovieLens 32M (GroupLens) | Tải nguyên file zip, **không crawl** | `ratings.csv` (32 triệu rating, có timestamp), `movies.csv` (tên + năm, thể loại), `tags.csv`, `links.csv` (mã IMDb / TMDB) |
-| TMDB | Gọi API bằng khoá, theo mã TMDB trong `links.csv` (`scripts/enrich_tmdb.py`). **Chưa chạy vì chưa có khoá** | Mô tả, poster, trailer, thời lượng, đạo diễn, diễn viên |
+| TMDB | Gọi API bằng khoá, theo mã TMDB trong `links.csv` (`scripts/enrich_tmdb.py`): mô tả lấy tiếng Việt (`vi-VN`), không có thì lấy tiếng Anh. **Đã chạy**, lưu vào bảng `movies` của CSDL app (`backend/cinerec.db`, không commit). Bản xuất dùng chung: `data/tmdb/movies_tmdb.csv` (`scripts/export_tmdb.py`), nạp vào máy khác bằng `scripts/migrate_tmdb.py`. Ảnh **không tải về máy**: CSDL chỉ lưu `poster_path`, web tải ảnh thẳng từ `image.tmdb.org` | Mô tả, poster, backdrop, trailer, thời lượng, đạo diễn, diễn viên. Phủ: 27,6 nghìn / 87,6 nghìn phim của kho; 9.546 / 9.693 phim trong từ điển mô hình; 1.985 / 2.000 phim phổ biến nhất |
 | Người dùng của app | Qua giao diện web (xem mục 2) | Rating, tag, các danh sách, sự kiện hành vi |
 | Quản trị viên | Trang `/admin` | Phim mới (`source = "app"`, movieId từ 10.000.001) |
 
@@ -187,7 +187,7 @@ Mỗi thay đổi của v2 đều xuất phát từ một con số trong ablatio
 | --- | --- | --- |
 | D1. Sơ đồ luồng dữ liệu cho cả hai luồng (thí nghiệm, app), có số liệu từng bước lấy từ `meta.json` | 1 hình | Giải thích được mọi con số ở mục 1 của báo cáo |
 | D2. Hoàn thiện bảng "trường dùng làm gì" ở trên, kèm dòng code cho từng ô | Bảng | Không còn ô nào đoán |
-| D3. Lấy khoá TMDB, chạy `enrich_tmdb` | Số phim có poster / mô tả / trailer | App hiện poster thật; trả lời được câu 1 |
+| D3. Kiểm lại dữ liệu TMDB đã lấy: độ phủ theo độ phổ biến, tỉ lệ mô tả tiếng Việt / tiếng Anh, phim thiếu mô tả. Lưu ý: bộ dữ liệu đóng băng của thí nghiệm (`data/processed`) **chưa có** mô tả; mô tả chỉ nằm trong CSDL app | Bảng độ phủ | Trả lời được câu 1; biết mô tả có dùng được cho mô hình không |
 | D4. Thống kê rating: phân bố số sao, % bị bỏ khi cắt ≥ 4, số tương tác theo năm | Biểu đồ + bảng | Trả lời được câu 4 bằng số |
 | D5. Thiết kế tập test và OOD (câu 8): vẽ trục thời gian train / val / test, mô tả lát cắt 2017–2019; đề xuất và nếu kịp thì dựng thêm tập phim mới / người dùng mới | 1 trang + hình | Phân biệt được "chia theo thời gian" với "OOD thật" |
 | D6. Cùng Người 3 chốt định nghĩa "đã thích" (câu 12) và sửa lỗ hổng sự kiện `watch` (gửi khi xem trailer đủ lâu, hoặc bỏ khỏi danh sách dương) | Bảng quy tắc + sửa code | Huấn luyện, fine-tune và app dùng cùng một quy tắc |
@@ -251,7 +251,7 @@ Học tương phản có trong thiết kế nhưng tune tắt đi (λ = 0). Bư�
 | M4. Phân tích cổng (câu 5, 6): phân bố g theo nhóm phim head / mid / tail và với phim mới | Biểu đồ + kết luận | Có bằng chứng "bổ trợ" hoặc thừa nhận không có |
 | M5. Bảng train / frozen (mục 4). Tuỳ chọn: thí nghiệm đóng băng backbone + embedding ID, chỉ học `proj` + `gate` | Bảng (+ 1 dòng kết quả) | Trả lời câu 9 không ấp úng |
 | M6. Slide lý giải kiến trúc (mục 5): sơ đồ v1 cạnh v2 (`docs/figures/compare_gsasrec_v2`) + bảng bằng chứng | Slide | Ai hỏi "sao không giữ CL" cũng trả lời được bằng số |
-| M7. **Đề xuất sửa mô hình (nếu làm).** Chọn 1–2 hướng có căn cứ, ví dụ: (1) bật xếp hạng lại trong app với w nhỏ, hoặc chỉ cho người dùng lịch sử ngắn (đã có số offline: 0,0448 → 0,0554); (2) khoảng thời gian giữa các phim, kiểu TiSASRec (trả lời luôn câu 2); (3) vector mô tả TMDB vào nhánh nội dung (cần D3, D7); (4) sampled softmax có hiệu chỉnh logQ. Mỗi hướng: giả thuyết vì sao tốt hơn → thí nghiệm cùng giao thức, cùng ngân sách → chọn theo validation → kiểm trên lát cắt 2017–2019 | Thêm dòng vào báo cáo; checkpoint mới nếu thắng | Kết quả được báo cáo trung thực, kể cả khi thua |
+| M7. **Đề xuất sửa mô hình (nếu làm).** Chọn 1–2 hướng có căn cứ, ví dụ: (1) bật xếp hạng lại trong app với w nhỏ, hoặc chỉ cho người dùng lịch sử ngắn (đã có số offline: 0,0448 → 0,0554); (2) khoảng thời gian giữa các phim, kiểu TiSASRec (trả lời luôn câu 2); (3) vector mô tả TMDB vào nhánh nội dung: mô tả đã có cho 98% phim trong từ điển, nhưng lẫn tiếng Việt và tiếng Anh nên cần mô hình câu đa ngôn ngữ (cần D3, D7); (4) sampled softmax có hiệu chỉnh logQ. Mỗi hướng: giả thuyết vì sao tốt hơn → thí nghiệm cùng giao thức, cùng ngân sách → chọn theo validation → kiểm trên lát cắt 2017–2019 | Thêm dòng vào báo cáo; checkpoint mới nếu thắng | Kết quả được báo cáo trung thực, kể cả khi thua |
 | M8. Xuất số liệu cho Người 3 vẽ: NDCG theo độ dài lịch sử, theo độ phổ biến phim, toạ độ 2D của embedding phim (t-SNE / UMAP), top-10 của gSASRec và v2 cho vài người dùng | JSON trong `artifacts/experiments/` | Người 3 vẽ được, không phải chạy mô hình |
 
 ---
@@ -282,7 +282,7 @@ Học tương phản có trong thiết kế nhưng tune tắt đi (λ = 0). Bư�
 | U3. **Phát triển 2–3 tính năng từ U1.** Mỗi tính năng phải gửi sự kiện để đo được, và báo Người 1 nếu tạo dữ liệu mới | Code + sự kiện | Đo được CTR / số lần dùng trên Lab |
 | U4. **Admin phục vụ mô hình huấn luyện lại định kỳ.** Tự đề xuất rồi làm phần cốt lõi. Gợi ý: lịch fine-tune tự động (mỗi đêm, hoặc khi có ≥ N tương tác dương mới) và hiển thị lần chạy kế tiếp; lịch sử NDCG@10 trên tập cổng theo từng phiên bản (biểu đồ đường); cảnh báo khi cổng `fail` hoặc CTR tụt sau khi đổi phiên bản; số dữ liệu mới từ lần huấn luyện trước; nút chạy huấn luyện lại toàn bộ (mức 3) kèm hướng dẫn GPU; xem trước gợi ý của phiên bản mới cho một người dùng trước khi đưa lên | Trang đề xuất + code lịch tự động + biểu đồ lịch sử | Trả lời được câu 11 bằng một con số, và admin không phải bấm tay |
 | U5. **Biểu đồ so sánh mô hình** (câu 10), từ số liệu M8: cột NDCG@10 có thanh sai số; NDCG theo độ dài lịch sử; độ phủ so với độ chính xác (mỗi mô hình một điểm); bản đồ embedding phim tô màu thể loại; top-10 của gSASRec và v2 cho cùng một người dùng | 3–5 biểu đồ trên Lab | Thấy v2 khác gSASRec ở đâu mà không cần đọc bảng |
-| U6. **Giảm AI slop.** Rà toàn bộ giao diện, liệt kê và sửa. Ứng viên quan sát được trong code (tự đánh giá có nên sửa không): gradient trang trí ở avatar, hero và nền trailer; emoji ℹ️ trong banner; chip / pill bo tròn khắp nơi; khung `.why` viền trái màu nhấn; dòng "Danh sách sinh bởi v1.1.0" hiện cho người dùng thường; câu chữ chung chung kiểu "Chọn riêng theo sở thích của bạn"; trang Quản trị giải thích cơ chế mô hình cho người dùng; mọi hàng cùng một kiểu thẻ poster. Nguyên tắc: mỗi chi tiết phải phục vụ một use case ở U1; dùng ảnh poster thật (cần D3) thay cho trang trí; câu chữ cụ thể theo phim | Danh sách trước / sau + ảnh chụp | Một người ngoài nhóm không chỉ ra được chỗ nào "trông như AI làm" |
+| U6. **Giảm AI slop.** Rà toàn bộ giao diện, liệt kê và sửa. Ứng viên quan sát được trong code (tự đánh giá có nên sửa không): gradient trang trí ở avatar, hero và nền trailer; emoji ℹ️ trong banner; chip / pill bo tròn khắp nơi; khung `.why` viền trái màu nhấn; dòng "Danh sách sinh bởi v1.1.0" hiện cho người dùng thường; câu chữ chung chung kiểu "Chọn riêng theo sở thích của bạn"; trang Quản trị giải thích cơ chế mô hình cho người dùng; mọi hàng cùng một kiểu thẻ poster. Nguyên tắc: mỗi chi tiết phải phục vụ một use case ở U1; dùng poster / backdrop thật (đã có cho phần lớn phim) thay cho trang trí; câu chữ cụ thể theo phim | Danh sách trước / sau + ảnh chụp | Một người ngoài nhóm không chỉ ra được chỗ nào "trông như AI làm" |
 | U7. Cùng Người 1 làm D6: nút "Đã xem" nhắc chấm sao; gửi sự kiện `watch` khi xem trailer đủ lâu | | |
 
 ---
@@ -291,7 +291,7 @@ Học tương phản có trong thiết kế nhưng tune tắt đi (λ = 0). Bư�
 
 ```
 Làm song song ngay:  D1, D2, D4 · M1, M2, M3 · U1, U2, U6
-D3 (khoá TMDB)  ──► U6 (poster thật), D7 ──► M7 hướng (3)
+D3 (kiểm dữ liệu TMDB) ──► D7 ──► M7 hướng (3)
 D6 (định nghĩa "đã thích") ──► U3, U7
 M8 (số liệu)    ──► U5
 U1 (use case)   ──► U3, U4
