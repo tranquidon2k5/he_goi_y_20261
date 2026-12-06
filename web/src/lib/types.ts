@@ -86,7 +86,7 @@ export type LabInfo = {
   versions: ModelVersion[];
   recommenders: string[];
   stats: { p95_ms: number | null; pending_interactions: number; app_users: number; app_ratings: number; events: number };
-  online: { row: string; impressions: number; clicks: number; ctr: number }[];
+  online: { row: string; anchor_title?: string | null; impressions: number; clicks: number; ctr: number }[];
   offline: ({ version: string; recommender: string } & Record<string, number | string>)[];
   experiments: Experiments | null;
 };

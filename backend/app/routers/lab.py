@@ -24,7 +24,7 @@ from sqlalchemy.orm import Session
 
 from app.auth import admin_user
 from app.db import SessionLocal, engine, get_db
-from app.models import Event, ModelVersion, Rating, User, now_ts
+from app.models import Event, ModelVersion, Movie, Rating, User, now_ts
 from app.recsys import registry
 from app.recsys.catalog import Catalog
 from app.recsys.service import rec_service
@@ -66,7 +66,16 @@ def _online_metrics(db: Session) -> list[dict]:
         row = (p or {}).get("source_row")
         if row:
             clicks[row] = clicks.get(row, 0) + 1
-    return sorted(({"row": r, "impressions": n, "clicks": clicks.get(r, 0), "ctr": clicks.get(r, 0) / n if n else 0}
+    # hàng "because_<movieId>" → kèm tên phim neo để trang Lab hiện "Vì bạn đã xem <tên>" thay cho khoá kỹ thuật
+    anchors = {int(r.split("_", 1)[1]) for r in shown if r.startswith("because_") and r.split("_", 1)[1].isdigit()}
+    titles = dict(db.execute(select(Movie.id, Movie.title).where(Movie.id.in_(anchors))).all()) if anchors else {}
+
+    def anchor_title(r: str) -> str | None:
+        tail = r.split("_", 1)[1] if r.startswith("because_") else ""
+        return titles.get(int(tail)) if tail.isdigit() else None
+
+    return sorted(({"row": r, "anchor_title": anchor_title(r), "impressions": n, "clicks": clicks.get(r, 0),
+                    "ctr": clicks.get(r, 0) / n if n else 0}
                    for r, n in shown.items()), key=lambda x: -x["impressions"])
 
 

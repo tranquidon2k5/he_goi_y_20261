@@ -133,8 +133,7 @@ function Search() {
           )}
           {res.data && res.data.items.length === 0 ? (
             <div className="empty">
-              <div style={{ fontSize: 28 }}>∅</div>
-              <h3 style={{ marginTop: 6 }}>Không có phim nào khớp</h3>
+              <h3>Không có phim nào khớp</h3>
               <p>Thử bỏ bớt thể loại hoặc hạ điểm tối thiểu.</p>
             </div>
           ) : (

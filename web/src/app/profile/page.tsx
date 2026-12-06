@@ -9,7 +9,7 @@ import { Poster } from "@/components/poster";
 import { Guard, useAuth, useToast } from "@/components/providers";
 import { Stars } from "@/components/stars";
 import { api, useApi } from "@/lib/api";
-import { gvi } from "@/lib/genres";
+import { displayTitle, gvi } from "@/lib/genres";
 import type { Movie } from "@/lib/types";
 
 type RatingRow = { movie: Movie; rating: number; timestamp: number; source: string; tags: string[] };
@@ -116,7 +116,7 @@ function Profile() {
                   <tr key={r.movie.id}>
                     <td style={{ width: 52 }}><Poster movie={r.movie} className="mini" sizes="36px" /></td>
                     <td>
-                      <Link href={`/movies/${r.movie.id}`} style={{ fontWeight: 600, textDecoration: "none" }}>{r.movie.title}</Link>
+                      <Link href={`/movies/${r.movie.id}`} style={{ fontWeight: 600, textDecoration: "none" }}>{displayTitle(r.movie.title)}</Link>
                       <div className="dim" style={{ fontSize: 12 }}>{r.movie.year} · {r.movie.genres.slice(0, 2).map(gvi).join(", ")}</div>
                     </td>
                     <td style={{ whiteSpace: "nowrap" }}>
@@ -126,7 +126,7 @@ function Profile() {
                     <td>{r.tags.length ? r.tags.map((t) => <span key={t} className="tag" style={{ marginRight: 4 }}>{t}</span>) : <span className="dim">—</span>}</td>
                     <td className="muted">{fmt(r.timestamp)}</td>
                     <td style={{ textAlign: "right" }}>
-                      <button className="iconbtn del" onClick={() => delRating(r.movie.id)} aria-label={`Xoá điểm ${r.movie.title}`}>🗑 Xoá</button>
+                      <button className="iconbtn del" onClick={() => delRating(r.movie.id)} aria-label={`Xoá điểm ${r.movie.title}`}>Xoá</button>
                     </td>
                   </tr>
                 ))}
@@ -166,7 +166,7 @@ function Profile() {
               <li>Không thu thập tuổi, giới tính</li>
             </ul>
             <div style={{ display: "flex", gap: 10, marginTop: 16 }}>
-              <a className="btn" href="/api/me/export" download>⬇ Tải dữ liệu của tôi (.csv)</a>
+              <a className="btn" href="/api/me/export" download>Tải dữ liệu của tôi (.csv)</a>
             </div>
           </div>
           <div className="card" style={{ borderColor: "#4a2a2a" }}>
