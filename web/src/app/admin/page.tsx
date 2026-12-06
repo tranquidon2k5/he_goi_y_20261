@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Guard, useToast } from "@/components/providers";
 import { Poster } from "@/components/poster";
 import { api, useApi } from "@/lib/api";
-import { gvi } from "@/lib/genres";
+import { displayTitle, gvi } from "@/lib/genres";
 import type { AdminMovies, Movie } from "@/lib/types";
 
 type Form = {
@@ -78,11 +78,10 @@ function MovieAdmin() {
   return (
     <main>
       <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
-        <h1>Quản trị phim</h1><span className="tag">Chỉ admin</span>
+        <h1>Quản trị phim</h1>
       </div>
       <p className="muted" style={{ marginTop: 6, maxWidth: 760 }}>
-        Phim thêm ở đây vào hàng “Mới thêm vào kho” ngay. Mô hình gợi ý xếp hạng nó nhờ đặc trưng nội dung
-        (thể loại, năm) cho tới lần fine-tune kế tiếp ở <Link href="/lab">Lab</Link>, khi embedding riêng của phim được học từ tương tác.
+        Phim thêm ở đây xuất hiện ngay trong hàng “Mới thêm vào kho” của trang chủ. Cần nhập ít nhất tên phim và thể loại.
       </p>
 
       <div className="admin-grid">
@@ -151,7 +150,7 @@ function MovieAdmin() {
                 <li key={m.id}>
                   <Link href={`/movies/${m.id}`} className="mini-poster"><Poster movie={m} sizes="56px" /></Link>
                   <div style={{ minWidth: 0, flex: 1 }}>
-                    <Link href={`/movies/${m.id}`} className="t">{m.title}</Link>
+                    <Link href={`/movies/${m.id}`} className="t">{displayTitle(m.title)}</Link>
                     <div className="dim" style={{ fontSize: 12.5 }}>
                       #{m.id} · {m.year ?? "—"} · {m.genres.map(gvi).join(", ")} · {m.rating_count} lượt chấm
                     </div>

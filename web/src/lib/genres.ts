@@ -32,3 +32,9 @@ export const gvi = (g: string) => GENRE_VI[g] ?? g;
 export function rowTitle(title: string, kind: string): string {
   return kind === "genre" ? gvi(title) : title;
 }
+
+/** MovieLens ghi "Dark Knight, The" / "Matrix, The (1999)" → hiển thị "The Dark Knight". */
+export function displayTitle(t: string): string {
+  const m = t.match(/^(.*), (The|A|An|Les|La|Le|L'|Il|Die|Das|Der|El)(\s*\(.*\))?$/);
+  return m ? `${m[2]}${m[2].endsWith("'") ? "" : " "}${m[1]}${m[3] ?? ""}` : t;
+}

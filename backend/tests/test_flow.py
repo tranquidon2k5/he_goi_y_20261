@@ -102,3 +102,17 @@ def test_new_movie_reaches_users(client):
     rows = client.get("/recommendations").json()["rows"]
     new_row = next(r for r in rows if r["kind"] == "new")
     assert new_row["items"][0]["movie"]["id"] == 999 and new_row["items"][0]["movie"]["is_new"]
+
+
+def test_lab_ctr_rows_carry_anchor_title(client):
+    """Hàng "because_<movieId>" trên trang Lab phải kèm tên phim neo, các hàng khác thì không."""
+    client.cookies.clear()
+    if client.post("/auth/login", json={"email": "admin@test.vn", "password": "secret123"}).status_code != 200:
+        register(client, "admin@test.vn")
+    evs = [{"event_id": uuid.uuid4().hex, "type": "impression", "request_id": "r-ctr",
+            "payload": {"row": row, "movie_ids": [1, 2]}} for row in ("because_5", "because_xyz", "trending")]
+    assert client.post("/events", json={"events": evs}).json()["accepted"] == 3
+    online = {o["row"]: o for o in client.get("/lab/models").json()["online"]}
+    assert online["because_5"]["anchor_title"] == "Phim 5"
+    assert online["because_xyz"]["anchor_title"] is None
+    assert online["trending"]["anchor_title"] is None

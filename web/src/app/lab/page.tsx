@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { CoverageScatter, HistoryLines, NdcgBars, RerankDumbbell, SHORT } from "@/components/charts";
 import { Guard, useToast } from "@/components/providers";
 import { api, useApi } from "@/lib/api";
+import { displayTitle, gvi } from "@/lib/genres";
 import type { Experiments, LabInfo, ModelVersion } from "@/lib/types";
 
 const KIND: Record<string, string> = { refresh: "làm mới thống kê", finetune: "fine-tune", full: "huấn luyện lại toàn bộ" };
@@ -22,20 +24,28 @@ function ExperimentsCard({ e }: { e: Experiments }) {
   const dg = (c: string) => (c === "novelty@10" ? 2 : 4);
   return (
     <div className="card" style={{ marginTop: 16 }}>
-      <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
-        <h2>Mô hình đề xuất so với baseline · tập test chia theo thời gian</h2>
+      <div style={{ display: "flex", alignItems: "baseline", flexWrap: "wrap", gap: 8 }}>
+        <h2>Đề xuất v2 so với các mô hình khác</h2>
         <span className="dim" style={{ marginLeft: "auto", fontSize: 12 }}>
           ML-32M từ {e.data.since_year} · {e.data.users.toLocaleString("vi")} người dùng · {e.data.items.toLocaleString("vi")} phim ·{" "}
-          {e.data.interactions.toLocaleString("vi")} tương tác dương
+          {e.data.interactions.toLocaleString("vi")} tương tác dương · test chia theo thời gian
         </span>
       </div>
+      <div className="viz-grid">
+        <NdcgBars e={e} names={names} />
+        <CoverageScatter e={e} names={names} />
+        <HistoryLines e={e} />
+        <RerankDumbbell e={e} names={names} />
+      </div>
+      <details className="raw">
+        <summary>Bảng số chi tiết (mọi metric, kiểm định, MMR)</summary>
       <div className="tablewrap">
         <table style={{ marginTop: 12 }}>
           <thead><tr><th>Mô hình</th>{EXP_COLS.map((c) => <th key={c}>{c}</th>)}<th>Seed</th></tr></thead>
           <tbody>
             {names.map((n) => (
               <tr key={n} className={n === "proposed_v2" ? "hl" : ""}>
-                <td>{e.labels[n] ?? n}</td>
+                <td>{SHORT[n] ?? n}</td>
                 {EXP_COLS.map((c) => {
                   const [m, s] = e.models[n][c];
                   return <td key={c} className={`mono ${m === best[c] ? "best" : ""}`}>{f(m, dg(c))}<span className="dim"> ±{f(s, dg(c))}</span></td>;
@@ -68,7 +78,7 @@ function ExperimentsCard({ e }: { e: Experiments }) {
             <thead><tr><th>Mô hình</th><th>Số ngày</th><th>w</th><th>val trước → sau</th><th>test trước → sau</th><th>Seed</th></tr></thead>
             <tbody>{names.filter((n) => e.rerank![n]).map((n) => {
               const r = e.rerank![n];
-              return <tr key={n} className={n === "proposed_v2" ? "hl" : ""}><td>{e.labels[n] ?? n}</td><td>{r.days}</td><td>{r.w}</td>
+              return <tr key={n} className={n === "proposed_v2" ? "hl" : ""}><td>{SHORT[n] ?? n}</td><td>{r.days}</td><td>{r.w}</td>
                 <td>{f(r.val_base)} → {f(r.val_rerank)}</td><td>{f(r.test_base)} → <b>{f(r.test_rerank)}</b></td><td>{r.seeds.length}</td></tr>;
             })}</tbody>
           </table>
@@ -94,14 +104,14 @@ function ExperimentsCard({ e }: { e: Experiments }) {
           <h3>Tách theo độ dài lịch sử (NDCG@10)</h3>
           <table className="mono" style={{ marginTop: 6 }}>
             <thead><tr><th>Mô hình</th>{Object.keys(e.models[names[0]].by_history_len).map((b) => <th key={b}>{b}</th>)}</tr></thead>
-            <tbody>{names.map((n) => <tr key={n}><td>{n}</td>{Object.values(e.models[n].by_history_len).map((v, i) => <td key={i}>{f(v)}</td>)}</tr>)}</tbody>
+            <tbody>{names.map((n) => <tr key={n}><td>{SHORT[n] ?? n}</td>{Object.values(e.models[n].by_history_len).map((v, i) => <td key={i}>{f(v)}</td>)}</tr>)}</tbody>
           </table>
         </div>
         <div>
           <h3>Tách theo độ phổ biến của phim đích (NDCG@10)</h3>
           <table className="mono" style={{ marginTop: 6 }}>
             <thead><tr><th>Mô hình</th>{Object.keys(e.models[names[0]].by_target_popularity).map((b) => <th key={b} title={BUCKET[b]}>{b}</th>)}</tr></thead>
-            <tbody>{names.map((n) => <tr key={n}><td>{n}</td>{Object.values(e.models[n].by_target_popularity).map((v, i) => <td key={i}>{f(v)}</td>)}</tr>)}</tbody>
+            <tbody>{names.map((n) => <tr key={n}><td>{SHORT[n] ?? n}</td>{Object.values(e.models[n].by_target_popularity).map((v, i) => <td key={i}>{f(v)}</td>)}</tr>)}</tbody>
           </table>
         </div>
         <div>
@@ -110,13 +120,21 @@ function ExperimentsCard({ e }: { e: Experiments }) {
             <thead><tr><th>Mô hình</th><th>NDCG@10</th><th>Đa dạng@10</th><th>Độ phủ@10</th></tr></thead>
             <tbody>{names.map((n) => {
               const r = e.models[n]["mmr_0.2"], b = e.models[n];
-              return <tr key={n}><td>{n}</td><td>{f(b["ndcg@10"][0])} → {f(r["ndcg@10"])}</td><td>{f(b["diversity@10"][0], 3)} → {f(r["diversity@10"], 3)}</td><td>{f(b["coverage@10"][0], 3)} → {f(r["coverage@10"], 3)}</td></tr>;
+              return <tr key={n}><td>{SHORT[n] ?? n}</td><td>{f(b["ndcg@10"][0])} → {f(r["ndcg@10"])}</td><td>{f(b["diversity@10"][0], 3)} → {f(r["diversity@10"], 3)}</td><td>{f(b["coverage@10"][0], 3)} → {f(r["coverage@10"], 3)}</td></tr>;
             })}</tbody>
           </table>
         </div>
       </div>
+      </details>
     </div>
   );
+}
+// Khoá hàng (ghi trong sự kiện impression) → tên người đọc được
+function rowName(key: string, anchor?: string | null): string {
+  if (key.startsWith("because_")) return `Vì bạn đã xem ${anchor ? displayTitle(anchor) : `phim #${key.slice(8)}`}`;
+  if (key.startsWith("genre_")) return `Thể loại · ${gvi(key.slice(6))}`;
+  return ({ for_you: "Gợi ý hàng đầu", trending: "Đang được chấm nhiều", new: "Mới thêm vào kho", hero: "Phim nổi bật (đầu trang)",
+    similar: "Phim tương tự (trang chi tiết)" } as Record<string, string>)[key] ?? key;
 }
 const fmtTime = (t: number | null) => (t ? new Date(t * 1000).toLocaleString("vi-VN", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" }) : "—");
 const num = (v: unknown) => (typeof v === "number" ? v.toFixed(4) : "—");
@@ -185,14 +203,14 @@ function Lab() {
   return (
     <main>
       <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
-        <h1>Lab</h1><span className="tag">Chỉ admin · nhóm phát triển & giảng viên</span>
+        <h1>Lab</h1>
         <div style={{ marginLeft: "auto", display: "flex", gap: 10, flexWrap: "wrap" }}>
-          <button className="btn" disabled={busy || !!running} onClick={() => retrain("refresh")} title="Tính lại độ phổ biến, nạp lại mô hình">↻ Làm mới thống kê</button>
+          <button className="btn" disabled={busy || !!running} onClick={() => retrain("refresh")} title="Tính lại độ phổ biến, nạp lại mô hình">Làm mới thống kê</button>
           {live?.recommender === "seqrec" && (
             <button className="btn primary" disabled={busy || !!running} onClick={() => retrain("finetune")}
-              title="Fine-tune từ checkpoint đang chạy với dữ liệu mới + replay, qua cổng đánh giá rồi mới triển khai">⚙ Fine-tune ngay</button>
+              title="Fine-tune từ checkpoint đang chạy với dữ liệu mới + replay, qua cổng đánh giá rồi mới triển khai">Fine-tune ngay</button>
           )}
-          {prev && <button className="btn danger" onClick={() => rollback(prev.version)}>⟲ Rollback về {prev.version}</button>}
+          {prev && <button className="btn danger" onClick={() => rollback(prev.version)}>Quay về {prev.version}</button>}
         </div>
       </div>
 
@@ -278,13 +296,13 @@ function Lab() {
       )}
 
       <div className="card" style={{ marginTop: 16 }}>
-        <h2>Online · CTR theo hàng gợi ý</h2>
+        <h2>Tỉ lệ bấm theo hàng gợi ý (CTR)</h2>
         {data.online.length ? (
           <table style={{ marginTop: 12 }}>
-            <thead><tr><th>Hàng</th><th>Phim đã hiển thị</th><th>Lượt mở chi tiết</th><th>CTR</th></tr></thead>
+            <thead><tr><th>Hàng</th><th>Lượt hiển thị phim</th><th>Lượt mở chi tiết</th><th>CTR</th></tr></thead>
             <tbody>
               {data.online.map((o) => (
-                <tr key={o.row}><td className="mono">{o.row}</td><td>{o.impressions.toLocaleString("vi")}</td><td>{o.clicks}</td><td className="mono">{(o.ctr * 100).toFixed(1)}%</td></tr>
+                <tr key={o.row}><td>{rowName(o.row, o.anchor_title)}</td><td>{o.impressions.toLocaleString("vi")}</td><td>{o.clicks}</td><td className="mono">{(o.ctr * 100).toFixed(1)}%</td></tr>
               ))}
             </tbody>
           </table>
@@ -307,7 +325,7 @@ function Lab() {
                   <td className="muted">{fmtTime(v.created_at)}</td>
                   <td className="muted" style={{ maxWidth: 320 }}>{v.notes || "—"}</td>
                   <td style={{ textAlign: "right" }}>
-                    {v.status === "pass" && <button className="iconbtn" onClick={() => rollback(v.version)}>⟲ Dùng bản này</button>}
+                    {v.status === "pass" && <button className="iconbtn" onClick={() => rollback(v.version)}>Dùng bản này</button>}
                   </td>
                 </tr>
               ))}

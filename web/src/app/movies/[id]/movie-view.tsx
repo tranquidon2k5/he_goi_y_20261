@@ -9,7 +9,7 @@ import { Guard, useToast } from "@/components/providers";
 import { Stars } from "@/components/stars";
 import { api, useApi } from "@/lib/api";
 import { takeSource, track } from "@/lib/events";
-import { gvi } from "@/lib/genres";
+import { displayTitle, gvi } from "@/lib/genres";
 import type { MovieDetail, RecItem } from "@/lib/types";
 
 type Similar = { request_id: string; model_version: string; items: RecItem[] };
@@ -67,14 +67,15 @@ function Detail({ id }: { id: number }) {
     track("trailer_play", { movie_id: m.id });
   }
 
-  const facts: [string, React.ReactNode][] = [
-    ["Năm", m.year ?? "—"],
-    ["Thời lượng", m.runtime ? `${m.runtime} phút` : "—"],
-    ["Đạo diễn", m.directors ?? "—"],
+  // chỉ hiện ô có dữ liệu — không để hàng loạt dấu "—" khi chưa có metadata TMDB
+  const facts = ([
+    ["Năm", m.year],
+    ["Thời lượng", m.runtime ? `${m.runtime} phút` : null],
+    ["Đạo diễn", m.directors],
     ["Điểm cộng đồng", m.rating_count > 0
       ? <><span style={{ color: "var(--accent)" }}>★ {m.rating_avg.toFixed(2)}</span> <span className="dim">· {m.rating_count.toLocaleString("vi")} lượt</span></>
       : "Chưa có"],
-  ];
+  ] as [string, React.ReactNode][]).filter(([, v]) => v != null && v !== "");
   const sugg = (data.popular_tags.length ? data.popular_tags : []).filter((t) => !me.tags.some((x) => x.tag === t)).slice(0, 4);
 
   return (
@@ -86,7 +87,7 @@ function Detail({ id }: { id: number }) {
           <div className="actions" style={{ flexDirection: "column" }}>
             <button className={`btn ${me.watched ? "on" : ""}`} aria-pressed={me.watched}
               onClick={() => toggle("watched", me.watched, ["Đã đánh dấu đã xem", "Đã bỏ đánh dấu đã xem"])}>
-              {me.watched ? "✓ Đã xem" : "◉ Đánh dấu đã xem"}
+              {me.watched ? "✓ Đã xem" : "Đánh dấu đã xem"}
             </button>
             <button className={`btn ${me.watchlist ? "on" : ""}`} aria-pressed={me.watchlist}
               onClick={() => toggle("watchlist", me.watchlist, ["Đã thêm vào xem sau", "Đã bỏ khỏi xem sau"])}>
@@ -94,7 +95,7 @@ function Detail({ id }: { id: number }) {
             </button>
             <button className={`btn ghost ${me.not_interested ? "on" : ""}`} aria-pressed={me.not_interested}
               onClick={() => toggle("not-interested", me.not_interested, ["Đã cập nhật · phim này sẽ không được gợi ý", "Đã cho phép gợi ý lại"])}>
-              {me.not_interested ? "Đã ẩn khỏi gợi ý (hoàn tác)" : "⊘ Không quan tâm"}
+              {me.not_interested ? "Đã ẩn khỏi gợi ý (hoàn tác)" : "Không quan tâm"}
             </button>
           </div>
         </div>
@@ -103,15 +104,13 @@ function Detail({ id }: { id: number }) {
             {m.genres.map((g) => <span key={g} className="tag">{gvi(g)}</span>)}
             {m.is_new && <span className="tag" style={{ color: "var(--info)", borderColor: "#2b4570" }}>Phim mới</span>}
           </div>
-          <h1 style={{ fontSize: 36, marginTop: 10 }}>{m.title}</h1>
-          <dl className="facts">
+          <h1 style={{ fontSize: 36, marginTop: 10 }}>{displayTitle(m.title)}</h1>
+          <dl className="facts" style={{ "--n": facts.length } as React.CSSProperties}>
             {facts.map(([k]) => <dt key={k}>{k}</dt>)}
             {facts.map(([k, v]) => <dd key={k}>{v}</dd>)}
           </dl>
           {m.cast && <p className="muted" style={{ marginTop: 10, fontSize: 13 }}>Diễn viên: {m.cast}</p>}
-          <p style={{ marginTop: 16, maxWidth: 680, color: "#c9ccd4", fontSize: 15 }}>
-            {m.overview || <span className="dim">Chưa có mô tả. Chạy scripts/enrich_tmdb.py để lấy từ TMDB.</span>}
-          </p>
+          {m.overview && <p style={{ marginTop: 16, maxWidth: 680, color: "#d4d4d4", fontSize: 15 }}>{m.overview}</p>}
 
           <div className="ratebox">
             <div><div className="dim" style={{ fontSize: 12 }}>Bạn chấm</div><div className="val">{me.rating ? me.rating.toFixed(1) : "–"}</div></div>
@@ -137,8 +136,9 @@ function Detail({ id }: { id: number }) {
             )}
           </div>
 
-          <div className="trailer">
-            {m.trailer_key ? (
+          {/* không có trailer thì không chiếm một khung 16:9 trống */}
+          {m.trailer_key ? <div className="trailer">
+            {(
               playing ? (
                 <iframe src={`https://www.youtube-nocookie.com/embed/${m.trailer_key}?autoplay=1`} title={`Trailer ${m.title}`}
                   allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen />
@@ -147,10 +147,8 @@ function Detail({ id }: { id: number }) {
                   <div className="play">▶</div>Xem trailer
                 </button>
               )
-            ) : (
-              <div style={{ textAlign: "center" }}><div className="play">▶</div>Chưa có trailer</div>
             )}
-          </div>
+          </div> : <p className="dim" style={{ marginTop: 20, fontSize: 13 }}>Phim này chưa có trailer.</p>}
         </div>
       </div>
 

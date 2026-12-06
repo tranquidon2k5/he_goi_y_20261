@@ -6,7 +6,7 @@ import { Poster } from "@/components/poster";
 import { Guard, useAuth, useToast } from "@/components/providers";
 import { Stars } from "@/components/stars";
 import { api, useApi } from "@/lib/api";
-import { GLYPH, gvi } from "@/lib/genres";
+import { displayTitle, gvi } from "@/lib/genres";
 import type { Movie } from "@/lib/types";
 
 const MIN_GENRES = 2;
@@ -92,7 +92,7 @@ function Onboarding() {
               {(all.data ?? []).map((g) => (
                 <button key={g} className={`chip ${genres.has(g) ? "on" : ""}`} aria-pressed={genres.has(g)}
                   onClick={() => setGenres((s) => { const n = new Set(s); if (n.has(g)) n.delete(g); else n.add(g); return n; })}>
-                  <span aria-hidden>{GLYPH[g] ?? "✦"}</span>{gvi(g)}
+                  {gvi(g)}
                 </button>
               ))}
             </div>
@@ -115,7 +115,7 @@ function Onboarding() {
                 return (
                   <div key={movie.id} className={`item ${r ? "done" : ""}`}>
                     <Poster movie={movie} />
-                    {movie.poster_url && <div style={{ fontSize: 12, fontWeight: 600, textAlign: "center" }}>{movie.title}</div>}
+                    {movie.poster_url && <div style={{ fontSize: 12, fontWeight: 600, textAlign: "center" }}>{displayTitle(movie.title)}</div>}
                     <Stars small value={r} onChange={(v) => rate(movie.id, v)} />
                     <span className="dim" style={{ fontSize: 11 }}>{r ? `${r} sao` : "Chưa xem? Bỏ qua"}</span>
                   </div>
