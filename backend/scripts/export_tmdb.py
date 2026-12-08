@@ -24,7 +24,8 @@ from sqlalchemy import select
 from app.db import engine
 from app.models import Movie
 
-COLUMNS = ["overview", "poster_path", "backdrop_path", "trailer_key", "runtime", "directors", "cast"]
+COLUMNS = ["overview", "poster_path", "backdrop_path", "title_backdrop_path", "trailer_key", "runtime",
+           "directors", "cast"]
 DEFAULT_OUT = Path(__file__).resolve().parents[2] / "data" / "tmdb"
 
 
