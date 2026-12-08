@@ -21,7 +21,8 @@ from sqlalchemy import select, update
 from app.db import SessionLocal, init_db
 from app.models import Movie
 
-COLUMNS = ["overview", "poster_path", "backdrop_path", "trailer_key", "runtime", "directors", "cast"]
+COLUMNS = ["overview", "poster_path", "backdrop_path", "title_backdrop_path", "trailer_key", "runtime",
+           "directors", "cast"]
 DEFAULT_FILE = Path(__file__).resolve().parents[2] / "data" / "tmdb" / "movies_tmdb.csv"
 CHUNK = 5_000
 
@@ -41,9 +42,11 @@ def main() -> None:
         raise SystemExit(f"Không thấy {a.file} — chạy scripts.export_tmdb trên máy có dữ liệu rồi chép file sang")
 
     # overview = "" là dấu "đã gọi TMDB, không có dữ liệu" → phải giữ chuỗi rỗng, không đọc thành NaN
-    df = pd.read_csv(a.file, dtype={"overview": str, "poster_path": str, "backdrop_path": str, "trailer_key": str,
+    df = pd.read_csv(a.file, dtype={"overview": str, "poster_path": str, "backdrop_path": str, "title_backdrop_path": str, "trailer_key": str,
                                     "directors": str, "cast": str}, keep_default_na=False, na_values={"runtime": [""], "tmdbId": [""]})
-    for c in ("poster_path", "backdrop_path", "trailer_key", "directors", "cast"):
+    if "title_backdrop_path" not in df:  # file xuất trước khi có cột này
+        df["title_backdrop_path"] = ""
+    for c in ("poster_path", "backdrop_path", "title_backdrop_path", "trailer_key", "directors", "cast"):
         df[c] = df[c].replace("", None)
     df["runtime"] = df["runtime"].astype("Int64")
     df["tmdbId"] = df["tmdbId"].astype("Int64")

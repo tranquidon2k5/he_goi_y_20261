@@ -51,6 +51,8 @@ class Movie(Base):
     overview: Mapped[str | None] = mapped_column(Text)
     poster_path: Mapped[str | None] = mapped_column(String(200))
     backdrop_path: Mapped[str | None] = mapped_column(String(200))
+    # ảnh ngang có in tên phim (scripts/enrich_tmdb_images.py); "" = đã thử, TMDB không có
+    title_backdrop_path: Mapped[str | None] = mapped_column(String(200))
     trailer_key: Mapped[str | None] = mapped_column(String(50))
     runtime: Mapped[int | None] = mapped_column(Integer)
     directors: Mapped[str | None] = mapped_column(String(500))

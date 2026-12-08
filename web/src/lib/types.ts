@@ -6,6 +6,7 @@ export type Movie = {
   overview: string | null;
   poster_url: string | null;
   backdrop_url: string | null;
+  title_backdrop_url: string | null;
   trailer_key: string | null;
   runtime: number | null;
   directors: string | null;

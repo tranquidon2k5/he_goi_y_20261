@@ -13,6 +13,7 @@ class MovieOut(BaseModel):
     overview: str | None = None
     poster_url: str | None = None
     backdrop_url: str | None = None
+    title_backdrop_url: str | None = None  # ảnh ngang có in tên phim
     trailer_key: str | None = None
     runtime: int | None = None
     directors: str | None = None
@@ -29,6 +30,7 @@ class MovieOut(BaseModel):
             id=m.id, title=m.title, year=m.year, genres=m.genre_list, overview=m.overview,
             poster_url=f"{TMDB_IMG}/w342{m.poster_path}" if m.poster_path else None,
             backdrop_url=f"{TMDB_IMG}/w1280{m.backdrop_path}" if m.backdrop_path else None,
+            title_backdrop_url=f"{TMDB_IMG}/w1280{m.title_backdrop_path}" if m.title_backdrop_path else None,
             trailer_key=m.trailer_key, runtime=m.runtime, directors=m.directors, cast=m.cast,
             rating_avg=round(m.rating_avg or 0, 3), rating_count=m.rating_count or 0,
             is_new=m.source == "app", imdb_id=m.imdb_id, tmdb_id=m.tmdb_id,
