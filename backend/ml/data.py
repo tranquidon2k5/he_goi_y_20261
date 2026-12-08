@@ -24,7 +24,9 @@ import numpy as np
 import pandas as pd
 
 YEAR_RE = re.compile(r"\((\d{4})\)\s*$")
-DECADES = [1960, 1970, 1980, 1990, 2000, 2010, 2020]  # bucket i: năm < DECADES[i] (cuối: >= 2020)
+# 8 nhóm: < 1960, 1960s, ..., 2010s, >= 2020 (nhóm i: DECADES[i-1] <= năm < DECADES[i])
+DECADES = [1960, 1970, 1980, 1990, 2000, 2010, 2020]
+N_DECADE_BUCKETS = len(DECADES) + 1
 N_TAGS = 300
 
 
@@ -43,10 +45,12 @@ def parse_year(title: str) -> int:
     return int(m.group(1)) if m else 0
 
 
-def decade_onehot(year: int) -> np.ndarray:
-    v = np.zeros(len(DECADES), dtype=np.float32)
+def decade_onehot(year: int, n_buckets: int = N_DECADE_BUCKETS) -> np.ndarray:
+    """One-hot thập niên. n_buckets = 7 là cách chia cũ (2010s và 2020s chung một nhóm), giữ để các checkpoint
+    huấn luyện trước khi tách nhóm vẫn tạo đúng vector cho phim mới."""
+    v = np.zeros(n_buckets, dtype=np.float32)
     if year > 0:
-        v[min(int(np.searchsorted(DECADES, year, side="right")), len(DECADES) - 1)] = 1.0
+        v[min(int(np.searchsorted(DECADES, year, side="right")), n_buckets - 1)] = 1.0
     return v
 
 
@@ -63,7 +67,8 @@ def featurize(genres: str, year: int, meta: dict, tag_counts: dict[str, int] | N
             t[j] = np.log1p(c) * meta["idf"][j]
     if t.any():
         t /= np.linalg.norm(t)
-    return np.concatenate([g, decade_onehot(year), t])
+    # feature_meta.json cũ không có "decade_buckets" → 7 nhóm như lúc checkpoint được huấn luyện
+    return np.concatenate([g, decade_onehot(year, meta.get("decade_buckets", len(DECADES))), t])
 
 
 def build(raw: Path, out: Path, since_year: int, positive: float = 4.0, min_item: int = 10, min_user: int = 5,
@@ -110,6 +115,7 @@ def build(raw: Path, out: Path, since_year: int, positive: float = 4.0, min_item
     vocab = list(top.index)
     idf = np.log(len(item_ids) / top.to_numpy()).astype(np.float32)
     meta = {"genres": genres, "genre_index": {g: i for i, g in enumerate(genres)}, "decades": DECADES,
+            "decade_buckets": N_DECADE_BUCKETS,
             "tags": vocab, "tag_index": {t: i for i, t in enumerate(vocab)}, "idf": idf.tolist()}
     counts = tags[tags["tag"].isin(set(vocab))].groupby(["movieId", "tag"]).size()
     per_movie: dict[int, dict[str, int]] = {}
