@@ -63,9 +63,14 @@ class SeqRec(nn.Module):
     def item_repr(self, ids: torch.Tensor | None = None) -> torch.Tensor:
         """Biểu diễn phim = embedding ID (+ phép chiếu đặc trưng nội dung). Dùng chung cho đầu vào và đầu ra."""
         e = self.item.weight if ids is None else self.item(ids)
+        m = getattr(self, "id_mask", None)
+        if m is not None:  # (n_items + 2,) 0/1: ẩn embedding ID của một số phim (phim mới, hoặc dropout ID khi huấn luyện)
+            e = e * (m.unsqueeze(-1) if ids is None else m[ids].unsqueeze(-1))
         if self.fuse is None:
             return e
         c = self.proj(self.features if ids is None else self.features[ids])
+        if self.fuse == "content":  # chỉ dùng nội dung (mốc so sánh cho thí nghiệm cold-start)
+            return c
         if self.fuse == "gate":
             g = torch.sigmoid(self.gate(torch.cat([e, c], -1)))
             return g * e + (1 - g) * c
@@ -98,6 +103,7 @@ def seq_loss(model: SeqRec, h: torch.Tensor, pos: torch.Tensor, kind: str, n_neg
     bce  — SASRec gốc: 1 mẫu âm ngẫu nhiên cho mỗi vị trí.
     gbce — gSASRec: n_neg mẫu âm riêng cho mỗi vị trí, hệ số beta hiệu chỉnh độ quá tự tin (tham số t).
     ss   — sampled softmax với n_neg mẫu âm dùng chung trong batch (eSASRec, mô hình đề xuất).
+    ce   — cross-entropy trên toàn bộ danh mục (SASRec-CE); danh mục ~10 nghìn phim nên tính trực tiếp được.
 
     Hàm mất mát dạng sigmoid (bce, gbce) phải lấy mẫu âm riêng từng vị trí: nếu dùng chung, vài phim bị cả batch
     đẩy xuống cùng lúc và mô hình không học được (đã kiểm: gBCE 1 mẫu âm chung, beta = 1, val NDCG@10 0,0027 so với
@@ -118,6 +124,8 @@ def seq_loss(model: SeqRec, h: torch.Tensor, pos: torch.Tensor, kind: str, n_neg
         alpha = n_neg / (N - 1)
         beta = alpha * (t * (1 - 1 / alpha) + 1 / alpha)
         return (-beta * F.logsigmoid(sp) - F.logsigmoid(-sn).sum(-1)).mean()
+    if kind == "ce":  # cross-entropy trên toàn bộ danh mục, không lấy mẫu âm (SASRec-CE, Klenitskiy & Vasilev 2023)
+        return F.cross_entropy(h @ W[1: N + 1].T, pos - 1)
     neg = torch.randint(1, N + 1, (n_neg,), device=pos.device)
     sn = h @ W[neg].T  # (P, n_neg)
     sn = sn.masked_fill(neg.unsqueeze(0) == pos.unsqueeze(1), float("-inf"))
