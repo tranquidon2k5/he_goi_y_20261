@@ -89,7 +89,12 @@ def test_admin_adds_movie(client):
     assert client.get(f"/movies/{m['id']}").json()["movie"]["trailer_key"] == "abc123"
 
 
-def test_seqrec_serving_and_finetune(client, tmp_path):
+def test_seqrec_serving_and_finetune(client, tmp_path, monkeypatch):
+    # Phiên bản fine-tune được ghi vào lab.ARTIFACTS / <tên phiên bản>. CSDL test cũng đặt tên v1.0.1, v1.0.2...
+    # nên phải trỏ sang thư mục tạm, nếu không sẽ ghi đè checkpoint thật cùng tên trong backend/artifacts.
+    from app.routers import lab
+    monkeypatch.setattr(lab, "ARTIFACTS", tmp_path / "artifacts")
+
     # fine-tune cần một checkpoint seqrec đang live; bản tạm heuristic thì bị từ chối, không làm mất bản live
     as_admin(client)
     assert client.post("/lab/retrain", json={"kind": "finetune", "recommender": "seqrec"}).status_code == 400
@@ -133,7 +138,19 @@ def test_seqrec_serving_and_finetune(client, tmp_path):
     if v["status"] == "live":
         assert rec_service.version == v["version"]
         assert client.get("/recommendations").json()["model_version"] == v["version"]
+    assert (tmp_path / "artifacts" / v["version"] / "model.pt").exists()  # ghi vào thư mục tạm, không vào backend/artifacts
     assert client.post("/lab/retrain", json={"kind": "full"}).status_code == 400
+
+    # thư mục của phiên bản kế tiếp đã có checkpoint (vd. còn sót từ CSDL khác) → không ghi đè, phiên bản bị đánh dấu fail
+    live_before = rec_service.version
+    (tmp_path / "artifacts" / "v1.0.2").mkdir(parents=True)
+    (tmp_path / "artifacts" / "v1.0.2" / "model.pt").write_bytes(b"checkpoint cu")
+    r = client.post("/lab/retrain", json={"kind": "finetune"})
+    assert r.status_code == 200 and r.json()["version"] == "v1.0.2", r.text
+    v = next(x for x in client.get("/lab/models").json()["versions"] if x["version"] == "v1.0.2")
+    assert v["status"] == "fail" and "không ghi đè" in v["notes"], v
+    assert (tmp_path / "artifacts" / "v1.0.2" / "model.pt").read_bytes() == b"checkpoint cu"
+    assert rec_service.version == live_before
 
     # trả lại bản tạm cho các test khác
     with SessionLocal() as db:

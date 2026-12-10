@@ -8,7 +8,11 @@ from app.models import Rating
 
 
 def recompute_movie_stats(db: Session) -> dict:
-    max_ts = db.scalar(select(func.max(Rating.timestamp))) or 0
+    # Mốc "gần đây" tính lùi từ rating MovieLens mới nhất (10/2023), không phải từ rating mới nhất nói chung:
+    # rating của app mang thời điểm hiện tại (2026), nếu lấy làm mốc thì cửa sổ một năm chỉ còn vài rating
+    # của app và hàng "Thịnh hành" mất toàn bộ tín hiệu MovieLens. Rating app (sau mốc) vẫn được cộng vào.
+    max_ts = db.scalar(select(func.max(Rating.timestamp)).where(Rating.source == "movielens")) \
+        or db.scalar(select(func.max(Rating.timestamp))) or 0
     since = max_ts - get_settings().trending_window_seconds
     db.execute(text("""
         UPDATE movies SET

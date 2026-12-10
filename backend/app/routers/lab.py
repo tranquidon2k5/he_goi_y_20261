@@ -137,11 +137,19 @@ def export_new_movies(path: Path) -> int:
     return len(df)
 
 
+def _rel(path: Path) -> str:
+    """Đường dẫn artifact lưu trong model_versions: tương đối so với backend/ nếu nằm trong đó, không thì tuyệt đối."""
+    return (str(path.relative_to(BACKEND_DIR)) if path.is_relative_to(BACKEND_DIR) else str(path)).replace("\\", "/")
+
+
 def _finetune(mv: ModelVersion, parent: ModelVersion) -> tuple[dict, str]:
     """Chạy ml.finetune trong tiến trình con (không chặn API). Trả (metrics, artifact_dir mới)."""
     src = Path(parent.config["artifact_dir"])
     src = src if src.is_absolute() else BACKEND_DIR / src
     out = ARTIFACTS / mv.version
+    # không bao giờ ghi đè checkpoint đã có: thư mục cùng tên có thể là bản đang live hoặc bản dùng để rollback
+    if out.exists() and any(out.iterdir()):
+        raise RuntimeError(f"Thư mục {_rel(out)} đã tồn tại, không ghi đè checkpoint cũ")
     with tempfile.TemporaryDirectory() as tmp:
         inter, new = Path(tmp) / "positives.csv", Path(tmp) / "new_movies.csv"
         export_positives(inter)
@@ -154,7 +162,7 @@ def _finetune(mv: ModelVersion, parent: ModelVersion) -> tuple[dict, str]:
     m = re.search(r"^RESULT (.*)$", proc.stdout, re.M)
     if proc.returncode != 0 or not m:
         raise RuntimeError((proc.stderr or proc.stdout)[-800:])
-    return json.loads(m.group(1)), str(out.relative_to(BACKEND_DIR)).replace("\\", "/")
+    return json.loads(m.group(1)), _rel(out)
 
 
 def _run_retrain(version: str) -> None:
