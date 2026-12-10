@@ -42,12 +42,13 @@ MODEL_SPECS: dict[str, dict] = {
     "cl4srec": {"family": "seq", "loss": "bce", "cl": True, "label": "CL4SRec (2022)"},
     "gsasrec": {"family": "seq", "loss": "gbce", "label": "gSASRec (2023)"},
     "esasrec": {"family": "seq", "loss": "ss", "ligr": True, "label": "eSASRec (2025)"},
+    "sasrec_ce": {"family": "seq", "loss": "ce", "label": "SASRec + CE toàn danh mục (2023)"},
     # PATCH_V2 — thiết kế sau khi có kết quả v1: nền gBCE (thành phần tốt nhất) + nội dung (có ích) + CL tuỳ chọn
     "proposed_v2": {"family": "seq", "loss": "gbce", "content": True, "cl": True, "warm": "gsasrec",
                     "label": "Đề xuất v2: gSASRec + nội dung (+ học tương phản tuỳ chọn)"},
     "xsimgcl": {"family": "gcl", "label": "XSimGCL (2023)"},
 }
-BASELINES = ["cl4srec", "gsasrec", "esasrec", "xsimgcl"]
+BASELINES = ["cl4srec", "gsasrec", "esasrec", "xsimgcl", "sasrec_ce"]
 # Cố định cho mọi mô hình tuần tự để so sánh công bằng và vừa ngân sách thời gian
 SEQ_FIXED = {"d": 64, "blocks": 2, "heads": 2, "maxlen": 100, "batch": 256}
 GCL_FIXED = {"d": 64, "batch": 8192, "reg": 1e-4, "cl_nodes": 4096}

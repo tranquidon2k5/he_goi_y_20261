@@ -1,0 +1,312 @@
+{
+  "gsasrec": [
+    {
+      "chunks": [
+        {
+          "chunk": 0,
+          "from": 1690625275,
+          "to": 1692065595,
+          "cases": 1191,
+          "static_ndcg@10": 0.03999322954387687,
+          "updated_ndcg@10": 0.03999322954387687,
+          "finetunes_before": 0,
+          "finetune_seconds": 11.8,
+          "finetune_users": 1434
+        },
+        {
+          "chunk": 1,
+          "from": 1692065595,
+          "to": 1693700998,
+          "cases": 1170,
+          "static_ndcg@10": 0.0425924745884585,
+          "updated_ndcg@10": 0.046889589174212494,
+          "finetunes_before": 1,
+          "finetune_seconds": 0.9,
+          "finetune_users": 1436
+        },
+        {
+          "chunk": 2,
+          "from": 1693700998,
+          "to": 1695278556,
+          "cases": 1127,
+          "static_ndcg@10": 0.028260718312591703,
+          "updated_ndcg@10": 0.03146508182966305,
+          "finetunes_before": 2,
+          "finetune_seconds": 0.9,
+          "finetune_users": 1406
+        },
+        {
+          "chunk": 3,
+          "from": 1695278556,
+          "to": 1697162878,
+          "cases": 1256,
+          "static_ndcg@10": 0.03195108261543586,
+          "updated_ndcg@10": 0.036143955958994035,
+          "finetunes_before": 3
+        }
+      ],
+      "epochs": 2,
+      "lr_scale": 0.3,
+      "replay_users": 3000,
+      "weighted_static_ndcg@10": 0.0342847127981353,
+      "weighted_updated_ndcg@10": 0.03819836060803698
+    },
+    {
+      "chunks": [
+        {
+          "chunk": 0,
+          "from": 1690625275,
+          "to": 1692065595,
+          "cases": 1191,
+          "static_ndcg@10": 0.041280884710659604,
+          "updated_ndcg@10": 0.041280884710659604,
+          "finetunes_before": 0,
+          "finetune_seconds": 0.9,
+          "finetune_users": 1434
+        },
+        {
+          "chunk": 1,
+          "from": 1692065595,
+          "to": 1693700998,
+          "cases": 1170,
+          "static_ndcg@10": 0.03864722627403474,
+          "updated_ndcg@10": 0.042861038972233416,
+          "finetunes_before": 1,
+          "finetune_seconds": 0.9,
+          "finetune_users": 1436
+        },
+        {
+          "chunk": 2,
+          "from": 1693700998,
+          "to": 1695278556,
+          "cases": 1127,
+          "static_ndcg@10": 0.0314609768973061,
+          "updated_ndcg@10": 0.03315335957576645,
+          "finetunes_before": 2,
+          "finetune_seconds": 0.9,
+          "finetune_users": 1406
+        },
+        {
+          "chunk": 3,
+          "from": 1695278556,
+          "to": 1697162878,
+          "cases": 1256,
+          "static_ndcg@10": 0.03182310611349442,
+          "updated_ndcg@10": 0.03587845723189692,
+          "finetunes_before": 3
+        }
+      ],
+      "epochs": 2,
+      "lr_scale": 0.3,
+      "replay_users": 3000,
+      "weighted_static_ndcg@10": 0.03395541710735536,
+      "weighted_updated_ndcg@10": 0.0373134236202264
+    },
+    {
+      "chunks": [
+        {
+          "chunk": 0,
+          "from": 1690625275,
+          "to": 1692065595,
+          "cases": 1191,
+          "static_ndcg@10": 0.04365287891429562,
+          "updated_ndcg@10": 0.04365287891429562,
+          "finetunes_before": 0,
+          "finetune_seconds": 0.9,
+          "finetune_users": 1434
+        },
+        {
+          "chunk": 1,
+          "from": 1692065595,
+          "to": 1693700998,
+          "cases": 1170,
+          "static_ndcg@10": 0.039854818601890475,
+          "updated_ndcg@10": 0.041815432030214504,
+          "finetunes_before": 1,
+          "finetune_seconds": 0.9,
+          "finetune_users": 1436
+        },
+        {
+          "chunk": 2,
+          "from": 1693700998,
+          "to": 1695278556,
+          "cases": 1127,
+          "static_ndcg@10": 0.03167006066916512,
+          "updated_ndcg@10": 0.03535075631558854,
+          "finetunes_before": 2,
+          "finetune_seconds": 0.9,
+          "finetune_users": 1406
+        },
+        {
+          "chunk": 3,
+          "from": 1695278556,
+          "to": 1697162878,
+          "cases": 1256,
+          "static_ndcg@10": 0.03144330019522044,
+          "updated_ndcg@10": 0.03628275464344844,
+          "finetunes_before": 3
+        }
+      ],
+      "epochs": 2,
+      "lr_scale": 0.3,
+      "replay_users": 3000,
+      "weighted_static_ndcg@10": 0.03428513402295463,
+      "weighted_updated_ndcg@10": 0.03780903396430917
+    }
+  ],
+  "proposed_v2": [
+    {
+      "chunks": [
+        {
+          "chunk": 0,
+          "from": 1690625275,
+          "to": 1692065595,
+          "cases": 1191,
+          "static_ndcg@10": 0.04398430582793047,
+          "updated_ndcg@10": 0.04398430582793047,
+          "finetunes_before": 0,
+          "finetune_seconds": 2.3,
+          "finetune_users": 1434
+        },
+        {
+          "chunk": 1,
+          "from": 1692065595,
+          "to": 1693700998,
+          "cases": 1170,
+          "static_ndcg@10": 0.040766542644824315,
+          "updated_ndcg@10": 0.04718331738650877,
+          "finetunes_before": 1,
+          "finetune_seconds": 2.2,
+          "finetune_users": 1436
+        },
+        {
+          "chunk": 2,
+          "from": 1693700998,
+          "to": 1695278556,
+          "cases": 1127,
+          "static_ndcg@10": 0.03142001506082228,
+          "updated_ndcg@10": 0.03508113518550643,
+          "finetunes_before": 2,
+          "finetune_seconds": 2.2,
+          "finetune_users": 1406
+        },
+        {
+          "chunk": 3,
+          "from": 1695278556,
+          "to": 1697162878,
+          "cases": 1256,
+          "static_ndcg@10": 0.03046702616306427,
+          "updated_ndcg@10": 0.033564643356257626,
+          "finetunes_before": 3
+        }
+      ],
+      "epochs": 2,
+      "lr_scale": 0.3,
+      "replay_users": 3000,
+      "weighted_static_ndcg@10": 0.03416093350092877,
+      "weighted_updated_ndcg@10": 0.038530287855823415
+    },
+    {
+      "chunks": [
+        {
+          "chunk": 0,
+          "from": 1690625275,
+          "to": 1692065595,
+          "cases": 1191,
+          "static_ndcg@10": 0.046741279849269984,
+          "updated_ndcg@10": 0.046741279849269984,
+          "finetunes_before": 0,
+          "finetune_seconds": 2.2,
+          "finetune_users": 1434
+        },
+        {
+          "chunk": 1,
+          "from": 1692065595,
+          "to": 1693700998,
+          "cases": 1170,
+          "static_ndcg@10": 0.04748403198176128,
+          "updated_ndcg@10": 0.050827395961701834,
+          "finetunes_before": 1,
+          "finetune_seconds": 2.2,
+          "finetune_users": 1436
+        },
+        {
+          "chunk": 2,
+          "from": 1693700998,
+          "to": 1695278556,
+          "cases": 1127,
+          "static_ndcg@10": 0.03319348987346916,
+          "updated_ndcg@10": 0.03692410763399224,
+          "finetunes_before": 2,
+          "finetune_seconds": 2.2,
+          "finetune_users": 1406
+        },
+        {
+          "chunk": 3,
+          "from": 1695278556,
+          "to": 1697162878,
+          "cases": 1256,
+          "static_ndcg@10": 0.034144086746332396,
+          "updated_ndcg@10": 0.03613505743706547,
+          "finetunes_before": 3
+        }
+      ],
+      "epochs": 2,
+      "lr_scale": 0.3,
+      "replay_users": 3000,
+      "weighted_static_ndcg@10": 0.038235393599621144,
+      "weighted_updated_ndcg@10": 0.04122351666750764
+    },
+    {
+      "chunks": [
+        {
+          "chunk": 0,
+          "from": 1690625275,
+          "to": 1692065595,
+          "cases": 1191,
+          "static_ndcg@10": 0.04382955425512986,
+          "updated_ndcg@10": 0.04382955425512986,
+          "finetunes_before": 0,
+          "finetune_seconds": 2.2,
+          "finetune_users": 1434
+        },
+        {
+          "chunk": 1,
+          "from": 1692065595,
+          "to": 1693700998,
+          "cases": 1170,
+          "static_ndcg@10": 0.046026965283873275,
+          "updated_ndcg@10": 0.04924302584410644,
+          "finetunes_before": 1,
+          "finetune_seconds": 2.2,
+          "finetune_users": 1436
+        },
+        {
+          "chunk": 2,
+          "from": 1693700998,
+          "to": 1695278556,
+          "cases": 1127,
+          "static_ndcg@10": 0.03352788485486694,
+          "updated_ndcg@10": 0.038108198454359886,
+          "finetunes_before": 2,
+          "finetune_seconds": 2.2,
+          "finetune_users": 1406
+        },
+        {
+          "chunk": 3,
+          "from": 1695278556,
+          "to": 1697162878,
+          "cases": 1256,
+          "static_ndcg@10": 0.03086290958790035,
+          "updated_ndcg@10": 0.034184083736911064,
+          "finetunes_before": 3
+        }
+      ],
+      "epochs": 2,
+      "lr_scale": 0.3,
+      "replay_users": 3000,
+      "weighted_static_ndcg@10": 0.03670174220545162,
+      "weighted_updated_ndcg@10": 0.04038769745826863
+    }
+  ]
+}
